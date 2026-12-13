@@ -10,6 +10,10 @@ describe("parseEnv", () => {
       PORT: 3000,
       MONGODB_URI: "mongodb://localhost:27017/nugttah_dev?replicaSet=rs0&directConnection=true",
       LOG_LEVEL: "info",
+      OPS_OPERATOR_API_KEY: undefined,
+      OUTBOX_POLL_INTERVAL_MS: 1000,
+      OUTBOX_LOCK_TIMEOUT_MS: 60_000,
+      OUTBOX_STALE_LOCK_CHECK_MS: 30_000,
     });
   });
 
@@ -19,6 +23,7 @@ describe("parseEnv", () => {
       PORT: "8080",
       MONGODB_URI: "mongodb://mongo:27017/nugttah_prod?replicaSet=rs0",
       LOG_LEVEL: "warn",
+      OPS_OPERATOR_API_KEY: "prod_ops_secret_key_1234567890",
     });
 
     expect(env).toEqual({
@@ -26,6 +31,10 @@ describe("parseEnv", () => {
       PORT: 8080,
       MONGODB_URI: "mongodb://mongo:27017/nugttah_prod?replicaSet=rs0",
       LOG_LEVEL: "warn",
+      OPS_OPERATOR_API_KEY: "prod_ops_secret_key_1234567890",
+      OUTBOX_POLL_INTERVAL_MS: 1000,
+      OUTBOX_LOCK_TIMEOUT_MS: 60_000,
+      OUTBOX_STALE_LOCK_CHECK_MS: 30_000,
     });
   });
 
