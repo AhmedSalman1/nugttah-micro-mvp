@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Build, Test & Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint 9 + Modular Monolith boundaries)
+        run: npm run lint
+
+      - name: Format check (Prettier 3)
+        run: npm run format:check
+
+      - name: Typecheck (TypeScript 5)
+        run: npm run typecheck
+
+      - name: Build production JavaScript
+        run: npm run build
+
+      - name: Start MongoDB 8 Replica Set (rs0)
+        run: |
+          docker run -d --name mongo-ci -p 27017:27017 mongo:8 mongod --replSet rs0 --bind_ip_all
+          mongo_ready=false
+          for i in $(seq 1 30); do
+            if docker exec mongo-ci mongosh --quiet --eval "db.adminCommand({ ping: 1 }).ok" >/dev/null 2>&1; then
+              mongo_ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$mongo_ready" != "true" ]; then
+            echo "Timed out waiting for MongoDB 8 container to accept connections." >&2
+            exit 1
+          fi
+          docker exec mongo-ci mongosh --quiet --eval '
+            try { rs.status(); } catch (e) {
+              rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] });
+            }
+            for (let i = 0; i < 30; i++) {
+              if (db.hello().isWritablePrimary) quit(0);
+              sleep(500);
+            }
+            quit(1);
+          '
+
+      - name: Run unit and integration tests (Vitest 3 + Supertest 7)
+        env:
+          NODE_ENV: test
+          MONGODB_URI: mongodb://localhost:27017/nugttah_test?replicaSet=rs0&directConnection=true
+          MONGODB_TEST_URI: mongodb://localhost:27017/nugttah_test?replicaSet=rs0&directConnection=true
+          LOG_LEVEL: silent
+        run: npm test
+
+      - name: Cleanup MongoDB CI container
+        if: always()
+        run: docker rm -f mongo-ci || true
+
+      - name: Verify production Docker image build
+        run: docker build -t nugttah-micro-mvp:ci .
