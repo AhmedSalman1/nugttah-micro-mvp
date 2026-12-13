@@ -19,6 +19,10 @@ export const envSchema = z
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
+    OPS_OPERATOR_API_KEY: z.string().min(16).optional(),
+    OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(1000),
+    OUTBOX_LOCK_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600_000).default(60_000),
+    OUTBOX_STALE_LOCK_CHECK_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && !data.MONGODB_URI) {
@@ -34,6 +38,10 @@ export const envSchema = z
     PORT: data.PORT,
     MONGODB_URI: data.MONGODB_URI ?? DEFAULT_DEV_MONGODB_URI,
     LOG_LEVEL: data.LOG_LEVEL,
+    OPS_OPERATOR_API_KEY: data.OPS_OPERATOR_API_KEY,
+    OUTBOX_POLL_INTERVAL_MS: data.OUTBOX_POLL_INTERVAL_MS,
+    OUTBOX_LOCK_TIMEOUT_MS: data.OUTBOX_LOCK_TIMEOUT_MS,
+    OUTBOX_STALE_LOCK_CHECK_MS: data.OUTBOX_STALE_LOCK_CHECK_MS,
   }));
 
 export type Env = z.infer<typeof envSchema>;

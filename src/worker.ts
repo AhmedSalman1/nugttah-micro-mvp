@@ -1,21 +1,24 @@
 import { getEnv } from "./platform/config/env.js";
 import { connectMongo, disconnectMongo } from "./platform/database/mongo.client.js";
-import { logger, runWithCorrelationContext } from "./platform/logging/logger.js";
-
-const HEARTBEAT_INTERVAL_MS = 30_000;
+import { logger } from "./platform/logging/logger.js";
+import { OutboxRunner } from "./platform/outbox/outbox.runner.js";
 
 async function startWorker(): Promise<void> {
   const env = getEnv();
 
   await connectMongo(env.MONGODB_URI, env.NODE_ENV);
 
-  logger.info({ nodeEnv: env.NODE_ENV }, "Nugttah background worker started");
+  const outboxRunner = new OutboxRunner({
+    pollIntervalMs: env.OUTBOX_POLL_INTERVAL_MS,
+    lockTimeoutMs: env.OUTBOX_LOCK_TIMEOUT_MS,
+    staleLockCheckIntervalMs: env.OUTBOX_STALE_LOCK_CHECK_MS,
+    logger,
+  });
 
-  const heartbeatTimer = setInterval(() => {
-    runWithCorrelationContext({ jobId: "worker-heartbeat" }, () => {
-      logger.debug("Background worker heartbeat");
-    });
-  }, HEARTBEAT_INTERVAL_MS);
+  // Domain modules will register outbox handlers here as T003-T007 are implemented.
+  outboxRunner.start();
+
+  logger.info({ nodeEnv: env.NODE_ENV }, "Nugttah background worker started");
 
   let shuttingDown = false;
 
@@ -25,15 +28,16 @@ async function startWorker(): Promise<void> {
     }
     shuttingDown = true;
     logger.info({ signal }, "Received shutdown signal; stopping background worker");
-    clearInterval(heartbeatTimer);
 
-    void disconnectMongo()
+    void outboxRunner
+      .stop()
+      .then(() => disconnectMongo())
       .then(() => {
         logger.info("Background worker shutdown complete");
         process.exit(0);
       })
-      .catch((dbErr: unknown) => {
-        logger.error({ err: dbErr }, "Error while disconnecting MongoDB in worker");
+      .catch((err: unknown) => {
+        logger.error({ err }, "Error during background worker shutdown");
         process.exit(1);
       });
   };
