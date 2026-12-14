@@ -1,5 +1,6 @@
 import express, { type Express, type Request, type Response } from "express";
 import type { Logger } from "pino";
+import { createPosSyncRouter, type CreatePosSyncRouterOptions } from "./modules/pos-sync/index.js";
 import {
   checkMongoReadiness,
   type MongoReadinessResult,
@@ -13,6 +14,7 @@ import { createRequestContextMiddleware } from "./platform/logging/request-conte
 export interface CreateAppOptions {
   logger?: Logger;
   checkReadiness?: () => Promise<MongoReadinessResult>;
+  posSyncRouterOptions?: CreatePosSyncRouterOptions;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -23,7 +25,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.disable("x-powered-by");
   app.use(createRequestContextMiddleware(appLogger));
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "5mb" }));
 
   app.get("/health", (_req: Request, res: Response) => {
     sendEnvelope(
@@ -64,6 +66,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
       },
     );
   });
+
+  app.use("/api/v1/pos", createPosSyncRouter(options.posSyncRouterOptions));
 
   app.use((_req: Request, _res: Response) => {
     throw AppError.notFound({
