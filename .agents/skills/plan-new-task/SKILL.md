@@ -25,13 +25,19 @@ Create a thorough, unambiguous engineering task specification in `docs/engineeri
    - If the task introduces a new technical decision or changes an approved one, create or update the corresponding ADR (`docs/adrs/A00X-*.md`) with `Status: Draft`.
    - **Mandatory Confirmation Gate:** Never change an ADR status from `Draft` to `Accepted` without explicit user approval.
 
-4. **Draft `docs/engineering/tasks/T00X/task.md` (in Clear English):**
+4. **Scope Gate — One Focused, Reviewable PR per Task (Mandatory):**
+   - **Never bundle oversized work:** Do not pack an entire multi-layer module or multiple independent concerns (e.g., separate domain lifecycles, unrelated endpoint groups, or core domain + background workers/sweepers) into one task.
+   - **Avoid broken half-layers:** Do not over-split into incomplete fragments. Every task must be a coherent, independently testable vertical/functional slice that leaves `main` green with its own tests.
+   - **Stop and propose a split when too large:** If the request exceeds one focused, reviewable PR, **stop before writing `task.md`**, propose splitting it into smaller sequential tasks **in Arabic** (with concise scope, dependencies, and recommended order for each), and **wait for explicit user confirmation** before drafting `T00X/task.md`.
+   - **Record deferred work:** Once confirmed, draft only the agreed `T00X/task.md` and list all deferred follow-up tasks explicitly under `Out of Scope` in `## What`.
+
+5. **Draft `docs/engineering/tasks/T00X/task.md` (in Clear English):**
    Use this exact structure:
    ```markdown
    # T00X: <Concise Task Title>
 
    ## What
-   Clear summary of the exact deliverables, affected modules/files, and explicit out-of-scope items.
+   Clear summary of the exact deliverables, affected modules/files, and explicit out-of-scope items (including any deferred follow-up tasks from the Scope Gate).
 
    ## Why
    Business and technical rationale with direct links to governing PRDs (`P00X`), ADRs (`A00X`), `architecture.md`, and `database.md`.
@@ -54,7 +60,7 @@ Create a thorough, unambiguous engineering task specification in `docs/engineeri
    List any unresolved ambiguities here, or `None.` once all questions are answered.
    ```
 
-5. **Zero Assumptions — Resolve Open Questions in Arabic:**
+6. **Zero Assumptions — Resolve Open Questions in Arabic:**
    - Never guess on ambiguous requirements, edge cases, contract fields, or architectural trade-offs.
    - Put every ambiguity under `## Open Questions` in `task.md`.
    - Ask the user **in Arabic** with concrete numbered options and your explicit recommendation, then **wait** for the user's decision.
@@ -62,6 +68,7 @@ Create a thorough, unambiguous engineering task specification in `docs/engineeri
 
 ## What Done Looks Like
 
+- Scope Gate was applied: the task is one focused, reviewable, independently testable slice that leaves `main` green with its own tests, and any deferred follow-up tasks from a split are explicitly listed under `Out of Scope` in `## What`.
 - `docs/engineering/tasks/T00X/task.md` exists with the next sequential `T00X` ID and all required sections (`# T00X: <title>`, `## What`, `## Why`, `## How`, `## API`, `## Acceptance Criteria`, `## Open Questions`).
 - Plan is 100% consistent with `architecture.md`, `database.md`, `docs/prds/`, and `docs/adrs/`.
 - Any required PRD/ADR updates are written and user-confirmed (no unilateral `Draft → Accepted` ADR changes).
@@ -70,6 +77,9 @@ Create a thorough, unambiguous engineering task specification in `docs/engineeri
 
 ## What Not Done Looks Like
 
+- Bundling an entire multi-layer module or multiple independent concerns into one oversized task instead of stopping to propose a sequential split in Arabic and waiting for user confirmation.
+- Over-splitting a task into broken half-layers that cannot be independently tested or would leave `main` red.
+- Omitting deferred follow-up tasks from `Out of Scope` after a split.
 - Assumptions silently baked into `task.md` instead of asking the user in Arabic.
 - Any unresolved item left in `## Open Questions`.
 - Contradictions with `architecture.md`, `database.md`, `docs/prds/`, or `docs/adrs/`.
