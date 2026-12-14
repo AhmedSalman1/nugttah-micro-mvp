@@ -1,3 +1,4 @@
+import { WalletHoldSweeper } from "./modules/wallet-ledger/index.js";
 import { getEnv } from "./platform/config/env.js";
 import { connectMongo, disconnectMongo } from "./platform/database/mongo.client.js";
 import { logger } from "./platform/logging/logger.js";
@@ -15,8 +16,15 @@ async function startWorker(): Promise<void> {
     logger,
   });
 
+  const holdSweeper = new WalletHoldSweeper({
+    intervalMs: env.HOLD_SWEEPER_INTERVAL_MS,
+    batchSize: env.HOLD_SWEEPER_BATCH_SIZE,
+    logger,
+  });
+
   // Domain modules will register outbox handlers here as T003-T007 are implemented.
   outboxRunner.start();
+  holdSweeper.start();
 
   logger.info({ nodeEnv: env.NODE_ENV }, "Nugttah background worker started");
 
@@ -29,8 +37,7 @@ async function startWorker(): Promise<void> {
     shuttingDown = true;
     logger.info({ signal }, "Received shutdown signal; stopping background worker");
 
-    void outboxRunner
-      .stop()
+    void Promise.all([outboxRunner.stop(), holdSweeper.stop()])
       .then(() => disconnectMongo())
       .then(() => {
         logger.info("Background worker shutdown complete");
