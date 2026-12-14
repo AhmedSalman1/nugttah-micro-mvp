@@ -1,3 +1,4 @@
+import { ORDER_CREATED_OUTBOX_TYPE } from "./modules/orders/index.js";
 import { WalletHoldSweeper } from "./modules/wallet-ledger/index.js";
 import { getEnv } from "./platform/config/env.js";
 import { connectMongo, disconnectMongo } from "./platform/database/mongo.client.js";
@@ -22,7 +23,25 @@ async function startWorker(): Promise<void> {
     logger,
   });
 
-  // Domain modules will register outbox handlers here as T003-T007 are implemented.
+  // Lightweight structured-logging handler for order.created until wiser-analytics (T006) extends it.
+  outboxRunner.registerHandler(ORDER_CREATED_OUTBOX_TYPE, (job) => {
+    logger.info(
+      {
+        jobId: job._id.toString(),
+        jobType: job.type,
+        merchantId: job.merchantId?.toString() ?? null,
+        orderId: job.payload["orderId"],
+        externalOrderId: job.payload["externalOrderId"],
+        branchId: job.payload["branchId"],
+        currency: job.payload["currency"],
+        netPaidMinor: job.payload["netPaidMinor"],
+        cashbackEarnedMinor: job.payload["cashbackEarnedMinor"],
+      },
+      "Processed order.created outbox event",
+    );
+    return Promise.resolve();
+  });
+
   outboxRunner.start();
   holdSweeper.start();
 
