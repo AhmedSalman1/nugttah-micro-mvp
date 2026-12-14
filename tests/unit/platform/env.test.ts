@@ -14,6 +14,8 @@ describe("parseEnv", () => {
       OUTBOX_POLL_INTERVAL_MS: 1000,
       OUTBOX_LOCK_TIMEOUT_MS: 60_000,
       OUTBOX_STALE_LOCK_CHECK_MS: 30_000,
+      HOLD_SWEEPER_INTERVAL_MS: 30_000,
+      HOLD_SWEEPER_BATCH_SIZE: 100,
     });
   });
 
@@ -24,6 +26,8 @@ describe("parseEnv", () => {
       MONGODB_URI: "mongodb://mongo:27017/nugttah_prod?replicaSet=rs0",
       LOG_LEVEL: "warn",
       OPS_OPERATOR_API_KEY: "prod_ops_secret_key_1234567890",
+      HOLD_SWEEPER_INTERVAL_MS: "15000",
+      HOLD_SWEEPER_BATCH_SIZE: "250",
     });
 
     expect(env).toEqual({
@@ -35,6 +39,8 @@ describe("parseEnv", () => {
       OUTBOX_POLL_INTERVAL_MS: 1000,
       OUTBOX_LOCK_TIMEOUT_MS: 60_000,
       OUTBOX_STALE_LOCK_CHECK_MS: 30_000,
+      HOLD_SWEEPER_INTERVAL_MS: 15_000,
+      HOLD_SWEEPER_BATCH_SIZE: 250,
     });
   });
 

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { VoucherModel } from "../src/modules/wallet-ledger/voucher.model.js";
 import { sha256Hex } from "../src/platform/auth/token-hash.util.js";
 import { getEnv } from "../src/platform/config/env.js";
 import { connectMongo, disconnectMongo } from "../src/platform/database/mongo.client.js";
@@ -10,6 +11,7 @@ interface SeedMerchantSpec {
   currency: "SAR" | "KWD" | "AED";
   cashbackRateBps: number;
   branches: Array<{ externalBranchId: string; name: { en: string; ar: string } }>;
+  sampleVoucher: { code: string; valueMinor: number };
 }
 
 const SAMPLE_MERCHANTS: SeedMerchantSpec[] = [
@@ -27,6 +29,7 @@ const SAMPLE_MERCHANTS: SeedMerchantSpec[] = [
         name: { en: "Al Malqa Branch", ar: "فرع الملقا" },
       },
     ],
+    sampleVoucher: { code: "WELCOME-SAR-25", valueMinor: 2500 },
   },
   {
     name: { en: "Kuwait Bay Grill", ar: "مشويات خليج الكويت" },
@@ -38,6 +41,7 @@ const SAMPLE_MERCHANTS: SeedMerchantSpec[] = [
         name: { en: "Salmiya Seaside", ar: "السالمية البحري" },
       },
     ],
+    sampleVoucher: { code: "WELCOME-KWD-5", valueMinor: 5000 },
   },
 ];
 
@@ -50,6 +54,7 @@ async function runSeed(): Promise<void> {
   await connectMongo(env.MONGODB_URI, env.NODE_ENV);
   await MerchantModel.syncIndexes();
   await BranchModel.syncIndexes();
+  await VoucherModel.syncIndexes();
 
   console.log("Seeding sample GCC merchants and branches (storing SHA-256 hashes only)...\n");
 
@@ -89,11 +94,28 @@ async function runSeed(): Promise<void> {
       ).exec();
     }
 
+    const voucherExpiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await VoucherModel.findOneAndUpdate(
+      { merchantId: merchant._id, code: spec.sampleVoucher.code },
+      {
+        $set: {
+          status: "active",
+          valueMinor: spec.sampleVoucher.valueMinor,
+          currency: spec.currency,
+          expiresAt: voucherExpiresAt,
+          redeemedAt: null,
+          redeemedOrderRef: null,
+        },
+      },
+      { upsert: true, new: true },
+    ).exec();
+
     console.log(`Merchant: ${spec.name.en} (${spec.currency}, ${spec.cashbackRateBps} bps)`);
     console.log(`  merchantId:    ${merchant._id.toString()}`);
     console.log(`  x-pos-token:   ${posToken}`);
     console.log(`  partnerApiKey: ${partnerApiKey}`);
-    console.log(`  branches:      ${spec.branches.map((b) => b.externalBranchId).join(", ")}\n`);
+    console.log(`  branches:      ${spec.branches.map((b) => b.externalBranchId).join(", ")}`);
+    console.log(`  voucherCode:   ${spec.sampleVoucher.code}\n`);
   }
 
   console.log(

@@ -2,6 +2,10 @@ import express, { type Express, type Request, type Response } from "express";
 import type { Logger } from "pino";
 import { createPosSyncRouter, type CreatePosSyncRouterOptions } from "./modules/pos-sync/index.js";
 import {
+  createWalletLedgerRouter,
+  type CreateWalletLedgerRouterOptions,
+} from "./modules/wallet-ledger/index.js";
+import {
   checkMongoReadiness,
   type MongoReadinessResult,
 } from "./platform/database/mongo.client.js";
@@ -15,6 +19,7 @@ export interface CreateAppOptions {
   logger?: Logger;
   checkReadiness?: () => Promise<MongoReadinessResult>;
   posSyncRouterOptions?: CreatePosSyncRouterOptions;
+  walletLedgerRouterOptions?: CreateWalletLedgerRouterOptions;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -68,6 +73,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   });
 
   app.use("/api/v1/pos", createPosSyncRouter(options.posSyncRouterOptions));
+  app.use("/api/v1/pos", createWalletLedgerRouter(options.walletLedgerRouterOptions));
 
   app.use((_req: Request, _res: Response) => {
     throw AppError.notFound({
