@@ -1,0 +1,44 @@
+$kind: http-request
+id: 30055418-89649a2f-6987-41fc-bedc-18c0e4d49d84
+method: POST
+url: '{{baseUrl}}/api/v1/pos/wallet/holds'
+description: 'Places a 15-minute wallet hold for a customer checkout. Requires an Idempotency-Key header (replaying the same key with identical parameters returns the existing hold; different parameters return 409). Automatically stores data.holdId in the holdId environment variable.'
+body:
+  type: json
+  content: |
+    {
+      "customerPhone": "{{customerPhone}}",
+      "orderTotal": 100,
+      "amount": 25
+    }
+headers:
+  - key: x-pos-token
+    value: '{{posToken}}'
+  - key: Idempotency-Key
+    value: '{{holdIdempotencyKey}}'
+  - key: Content-Type
+    value: application/json
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Wallet hold placed and holdId captured", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.holdId).to.be.a("string").and.not.empty;
+        pm.expect(body.data.status).to.be.oneOf(["held", "completed", "released"]);
+        pm.expect(body.data.customerPhone).to.eql(pm.environment.get("customerPhone"));
+        pm.expect(body.data.currency).to.be.a("string").and.not.empty;
+        pm.expect(body.data.orderTotal).to.be.a("number");
+        pm.expect(body.data.amount).to.be.a("number");
+        pm.expect(body.data.remainingDue).to.be.a("number");
+        pm.expect(body.data.availableBalance).to.be.a("number");
+        pm.expect(body.data.expiresAt).to.be.a("string").and.not.empty;
+        pm.environment.set("holdId", body.data.holdId);
+      });
+    language: text/javascript

@@ -1,0 +1,22 @@
+$kind: http-request
+id: 30055418-b1b774a9-e249-41c0-9729-3e7830cc7544
+name: Readiness Check
+method: GET
+url: '{{baseUrl}}/ready'
+description: Readiness probe. Verifies MongoDB Replica Set (rs0) connectivity and returns 200 when ready, or 503 if unavailable.
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("MongoDB replica set is ready", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.status).to.eql("ready");
+        pm.expect(body.data.database).to.be.a("string");
+      });
+    language: text/javascript

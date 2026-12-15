@@ -1,0 +1,29 @@
+$kind: http-request
+id: 30055418-f4651062-877e-4162-806f-6ac608fab305
+method: POST
+url: '{{baseUrl}}/api/v1/pos/wallet/holds/{{holdId}}/release'
+description: 'Releases an active wallet hold with releaseReason "cancelled", restoring heldBalance back to availableBalance. Idempotent if already released; returns 409 if already completed.'
+headers:
+  - key: x-pos-token
+    value: '{{posToken}}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Wallet hold released with bilingual envelope", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.holdId).to.eql(pm.environment.get("holdId"));
+        pm.expect(body.data.status).to.eql("released");
+        pm.expect(body.data.releaseReason).to.be.a("string").and.not.empty;
+        pm.expect(body.data.releasedAt).to.be.a("string").and.not.empty;
+        pm.expect(body.data.currentBalance).to.be.a("number");
+        pm.expect(body.data.heldBalance).to.be.a("number");
+        pm.expect(body.data.availableBalance).to.be.a("number");
+      });
+    language: text/javascript

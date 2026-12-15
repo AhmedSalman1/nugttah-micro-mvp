@@ -1,0 +1,50 @@
+name: Nugttah Local
+values:
+  - key: baseUrl
+    value: http://localhost:3000
+    enabled: true
+  - key: externalBranchId
+    value: BR-RUH-01
+    enabled: true
+  - key: posToken
+    value: REPLACE_WITH_POS_TOKEN_FROM_NPM_RUN_SEED
+    enabled: true
+  - key: partnerApiKey
+    value: REPLACE_WITH_PARTNER_API_KEY
+    enabled: true
+  - key: opsOperatorApiKey
+    value: change-me-ops-operator-key-min-16-chars
+    enabled: true
+  - key: voucherCode
+    value: WELCOME-SAR-25
+    enabled: true
+  - key: externalOrderRef
+    value: POS-ORD-1001
+    enabled: true
+  - key: customerPhone
+    value: '+966501234567'
+    enabled: true
+  - key: holdIdempotencyKey
+    value: hold-req-001
+    enabled: true
+  - key: holdId
+    value: ''
+    enabled: true
+  - key: externalOrderId
+    value: POS-ORD-2001
+    enabled: true
+  - key: orderId
+    value: ''
+    enabled: true
+  - key: wiserStartDate
+    value: '2026-12-01'
+    enabled: true
+  - key: wiserEndDate
+    value: '2026-12-15'
+    enabled: true
+  - key: wiserBranchId
+    value: ''
+    enabled: true
+  - key: wiserLimit
+    value: '10'
+    enabled: true

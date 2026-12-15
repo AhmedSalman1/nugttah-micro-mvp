@@ -1,0 +1,44 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/partner/wiser/business-health?startDate={{wiserStartDate}}&endDate={{wiserEndDate}}'
+description: 'Retrieves the Wiser Analytics Business Health Summary (orderCount, grossSales, netPaid, averageOrderValue, uniqueCustomersCount, repeatCustomersCount, repeatCustomerRatePct) for the authenticated merchant partner over a UTC date range (max 366 inclusive days). Merges pre-aggregated daily_analytics snapshots with live today-UTC order data when applicable. Enable the optional branchId query param to scope to a single active branch ObjectId.'
+queryParams:
+  - key: startDate
+    value: '{{wiserStartDate}}'
+  - key: endDate
+    value: '{{wiserEndDate}}'
+  - key: branchId
+    value: '{{wiserBranchId}}'
+    disabled: true
+headers:
+  - key: Authorization
+    value: 'Bearer {{partnerApiKey}}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Business health summary returned with bilingual envelope", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.period.startDate).to.eql(pm.environment.get("wiserStartDate"));
+        pm.expect(body.data.period.endDate).to.eql(pm.environment.get("wiserEndDate"));
+        pm.expect(body.data.currency).to.be.a("string").and.not.empty;
+        pm.expect(body.data.orderCount).to.be.a("number");
+        pm.expect(body.data.grossSalesMinor).to.be.a("number");
+        pm.expect(body.data.grossSales).to.be.a("number");
+        pm.expect(body.data.netPaidMinor).to.be.a("number");
+        pm.expect(body.data.netPaid).to.be.a("number");
+        pm.expect(body.data.averageOrderValueMinor).to.be.a("number");
+        pm.expect(body.data.averageOrderValue).to.be.a("number");
+        pm.expect(body.data.uniqueCustomersCount).to.be.a("number");
+        pm.expect(body.data.repeatCustomersCount).to.be.a("number");
+        pm.expect(body.data.repeatCustomerRatePct).to.be.a("number");
+        pm.expect(body.data.dataSources.historicalDaysCount).to.be.a("number");
+        pm.expect(body.data.dataSources.includesLiveTodayUtc).to.be.a("boolean");
+      });
+    language: text/javascript
