@@ -4,18 +4,23 @@ import { createOrdersRouter, type CreateOrdersRouterOptions } from "./order.rout
 import {
   ORDER_CREATED_OUTBOX_TYPE,
   orderService,
+  type AggregateOrdersForWiserInput,
   type OrderCreateResult,
   type OrderLineItemSnapshot,
   type OrderRecordDto,
   type OrderWalletBalanceSnapshot,
   type ReadOrdersByDateRangeInput,
   type UpdateOrderStatusInput,
+  type WiserOrderBranchAggregationDto,
+  type WiserOrderItemStatDto,
+  type WiserOrdersAggregationResult,
+  type WiserOrderTotalsAggregationDto,
 } from "./order.service.js";
 
 /**
- * Public facade for downstream domain modules (`wiser-analytics` in T006 and
- * `reconciliation` in T007) to read orders and apply reconciliation-approved status
- * transitions without deep imports (architecture.md §3.3).
+ * Public facade for downstream domain modules (`wiser-analytics` in T006/T007 and
+ * `reconciliation` in T008) to read orders, run read-only Wiser aggregations, and apply
+ * reconciliation-approved status transitions without deep imports (architecture.md §3.3).
  */
 export const ordersFacade = {
   readOrdersByDateRange(
@@ -23,6 +28,13 @@ export const ordersFacade = {
     session?: ClientSession,
   ): Promise<OrderRecordDto[]> {
     return orderService.readOrdersByDateRange(input, session);
+  },
+
+  aggregateOrdersForWiser(
+    input: AggregateOrdersForWiserInput,
+    session?: ClientSession,
+  ): Promise<WiserOrdersAggregationResult> {
+    return orderService.aggregateOrdersForWiser(input, session);
   },
 
   updateOrderStatus(
@@ -36,6 +48,7 @@ export const ordersFacade = {
 export {
   createOrdersRouter,
   ORDER_CREATED_OUTBOX_TYPE,
+  type AggregateOrdersForWiserInput,
   type CreateOrdersRouterOptions,
   type OrderCreateResult,
   type OrderLineItemSnapshot,
@@ -44,4 +57,8 @@ export {
   type OrderWalletBalanceSnapshot,
   type ReadOrdersByDateRangeInput,
   type UpdateOrderStatusInput,
+  type WiserOrderBranchAggregationDto,
+  type WiserOrderItemStatDto,
+  type WiserOrdersAggregationResult,
+  type WiserOrderTotalsAggregationDto,
 };

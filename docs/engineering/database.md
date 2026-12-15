@@ -172,7 +172,7 @@ erDiagram
     DAILY_ANALYTICS {
         ObjectId _id PK
         ObjectId merchantId FK
-        ObjectId branchId FK
+        ObjectId branchId FK "nullable for merchant-level daily rollup"
         string dateUtc "YYYY-MM-DD"
         int orderCount
         int grossSalesMinor

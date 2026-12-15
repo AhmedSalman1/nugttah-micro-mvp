@@ -69,6 +69,21 @@ function makeMockDeps() {
     createOrder: createOrderMock,
     findByExternalOrderId: vi.fn(() => Promise.resolve(null)),
     findByDateRange: vi.fn(() => Promise.resolve([])),
+    aggregateForWiser: vi.fn(() =>
+      Promise.resolve({
+        branches: [],
+        merchantTotals: {
+          orderCount: 0,
+          grossSalesMinor: 0,
+          netPaidMinor: 0,
+          cashbackEarnedMinor: 0,
+          walletRedeemedMinor: 0,
+          uniqueCustomersCount: 0,
+          repeatCustomersCount: 0,
+          itemStats: [],
+        },
+      }),
+    ),
     updateStatusByExternalOrderId: vi.fn(() => Promise.resolve(null)),
   };
 

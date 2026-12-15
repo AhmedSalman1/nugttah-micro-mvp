@@ -1,5 +1,6 @@
 import { ORDER_CREATED_OUTBOX_TYPE } from "./modules/orders/index.js";
 import { WalletHoldSweeper } from "./modules/wallet-ledger/index.js";
+import { WiserRollupScheduler, wiserRollupService } from "./modules/wiser-analytics/index.js";
 import { getEnv } from "./platform/config/env.js";
 import { connectMongo, disconnectMongo } from "./platform/database/mongo.client.js";
 import { logger } from "./platform/logging/logger.js";
@@ -23,27 +24,45 @@ async function startWorker(): Promise<void> {
     logger,
   });
 
-  // Lightweight structured-logging handler for order.created until wiser-analytics (T006) extends it.
-  outboxRunner.registerHandler(ORDER_CREATED_OUTBOX_TYPE, (job) => {
+  const wiserRollupScheduler = new WiserRollupScheduler({
+    intervalMs: env.WISER_ROLLUP_INTERVAL_MS,
+    logger,
+  });
+
+  outboxRunner.registerHandler(ORDER_CREATED_OUTBOX_TYPE, async (job) => {
+    const merchantId = job.merchantId?.toString() ?? null;
+    const completedAtRaw = job.payload["completedAt"];
+    const completedAt =
+      typeof completedAtRaw === "string" || completedAtRaw instanceof Date ? completedAtRaw : null;
+
+    const selfHealResult = await wiserRollupService.handleOrderCreatedForHistoricalSelfHeal({
+      merchantId,
+      completedAt,
+    });
+
     logger.info(
       {
         jobId: job._id.toString(),
         jobType: job.type,
-        merchantId: job.merchantId?.toString() ?? null,
+        merchantId,
         orderId: job.payload["orderId"],
         externalOrderId: job.payload["externalOrderId"],
         branchId: job.payload["branchId"],
         currency: job.payload["currency"],
         netPaidMinor: job.payload["netPaidMinor"],
         cashbackEarnedMinor: job.payload["cashbackEarnedMinor"],
+        historicalRollupSelfHealed: selfHealResult.triggered,
+        rollupDateUtc: selfHealResult.dateUtc,
       },
-      "Processed order.created outbox event",
+      selfHealResult.triggered
+        ? "Processed order.created outbox event and self-healed historical daily_analytics rollup"
+        : "Processed order.created outbox event",
     );
-    return Promise.resolve();
   });
 
   outboxRunner.start();
   holdSweeper.start();
+  wiserRollupScheduler.start();
 
   logger.info({ nodeEnv: env.NODE_ENV }, "Nugttah background worker started");
 
@@ -56,7 +75,7 @@ async function startWorker(): Promise<void> {
     shuttingDown = true;
     logger.info({ signal }, "Received shutdown signal; stopping background worker");
 
-    void Promise.all([outboxRunner.stop(), holdSweeper.stop()])
+    void Promise.all([outboxRunner.stop(), holdSweeper.stop(), wiserRollupScheduler.stop()])
       .then(() => disconnectMongo())
       .then(() => {
         logger.info("Background worker shutdown complete");

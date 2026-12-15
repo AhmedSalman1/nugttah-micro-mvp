@@ -53,4 +53,14 @@ export const tenantRepository = {
       .session(session ?? null)
       .exec();
   },
+
+  async findActiveMerchantIds(session?: ClientSession): Promise<Types.ObjectId[]> {
+    const docs = await MerchantModel.find({ isActive: true })
+      .select({ _id: 1 })
+      .lean<{ _id: Types.ObjectId }[]>()
+      .session(session ?? null)
+      .exec();
+
+    return docs.map((doc) => doc._id);
+  },
 };
