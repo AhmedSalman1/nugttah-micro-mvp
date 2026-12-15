@@ -16,7 +16,12 @@ import {
 import type { OrderDocument, OrderItemSnapshot, OrderStatus } from "./order.model.js";
 import {
   orderRepository as defaultOrderRepository,
+  type AggregateOrdersForWiserQuery,
   type OrderRepository,
+  type WiserOrderBranchAggregationRecord,
+  type WiserOrderItemStatRecord,
+  type WiserOrdersAggregationRecord,
+  type WiserOrderTotalsAggregationRecord,
 } from "./order.repository.js";
 
 export const ORDER_CREATED_OUTBOX_TYPE = "order.created" as const;
@@ -105,12 +110,22 @@ export interface OrderServiceDeps {
   runTransaction?: typeof withTransactionRetry;
 }
 
+export type AggregateOrdersForWiserInput = AggregateOrdersForWiserQuery;
+export type WiserOrderItemStatDto = WiserOrderItemStatRecord;
+export type WiserOrderBranchAggregationDto = WiserOrderBranchAggregationRecord;
+export type WiserOrderTotalsAggregationDto = WiserOrderTotalsAggregationRecord;
+export type WiserOrdersAggregationResult = WiserOrdersAggregationRecord;
+
 export interface OrderService {
   createOrder(input: OrderCreateInput): Promise<OrderCreateResult>;
   readOrdersByDateRange(
     input: ReadOrdersByDateRangeInput,
     session?: ClientSession,
   ): Promise<OrderRecordDto[]>;
+  aggregateOrdersForWiser(
+    input: AggregateOrdersForWiserInput,
+    session?: ClientSession,
+  ): Promise<WiserOrdersAggregationResult>;
   updateOrderStatus(
     input: UpdateOrderStatusInput,
     session?: ClientSession,
@@ -321,6 +336,21 @@ export function createOrderService(deps: OrderServiceDeps = {}): OrderService {
       );
 
       return docs.map(toOrderRecordDto);
+    },
+
+    async aggregateOrdersForWiser(
+      input: AggregateOrdersForWiserInput,
+      session?: ClientSession,
+    ): Promise<WiserOrdersAggregationResult> {
+      return orderRepo.aggregateForWiser(
+        {
+          merchantId: input.merchantId,
+          startUtc: input.startUtc,
+          endUtc: input.endUtc,
+          branchId: input.branchId,
+        },
+        session,
+      );
     },
 
     async updateOrderStatus(

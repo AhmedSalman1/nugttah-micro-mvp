@@ -25,6 +25,7 @@ export const envSchema = z
     OUTBOX_STALE_LOCK_CHECK_MS: z.coerce.number().int().min(1000).max(300_000).default(30_000),
     HOLD_SWEEPER_INTERVAL_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
     HOLD_SWEEPER_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    WISER_ROLLUP_INTERVAL_MS: z.coerce.number().int().min(1000).max(86_400_000).default(3_600_000),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === "production" && !data.MONGODB_URI) {
@@ -46,6 +47,7 @@ export const envSchema = z
     OUTBOX_STALE_LOCK_CHECK_MS: data.OUTBOX_STALE_LOCK_CHECK_MS,
     HOLD_SWEEPER_INTERVAL_MS: data.HOLD_SWEEPER_INTERVAL_MS,
     HOLD_SWEEPER_BATCH_SIZE: data.HOLD_SWEEPER_BATCH_SIZE,
+    WISER_ROLLUP_INTERVAL_MS: data.WISER_ROLLUP_INTERVAL_MS,
   }));
 
 export type Env = z.infer<typeof envSchema>;

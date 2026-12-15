@@ -16,6 +16,7 @@ describe("parseEnv", () => {
       OUTBOX_STALE_LOCK_CHECK_MS: 30_000,
       HOLD_SWEEPER_INTERVAL_MS: 30_000,
       HOLD_SWEEPER_BATCH_SIZE: 100,
+      WISER_ROLLUP_INTERVAL_MS: 3_600_000,
     });
   });
 
@@ -28,6 +29,7 @@ describe("parseEnv", () => {
       OPS_OPERATOR_API_KEY: "prod_ops_secret_key_1234567890",
       HOLD_SWEEPER_INTERVAL_MS: "15000",
       HOLD_SWEEPER_BATCH_SIZE: "250",
+      WISER_ROLLUP_INTERVAL_MS: "900000",
     });
 
     expect(env).toEqual({
@@ -41,6 +43,7 @@ describe("parseEnv", () => {
       OUTBOX_STALE_LOCK_CHECK_MS: 30_000,
       HOLD_SWEEPER_INTERVAL_MS: 15_000,
       HOLD_SWEEPER_BATCH_SIZE: 250,
+      WISER_ROLLUP_INTERVAL_MS: 900_000,
     });
   });
 

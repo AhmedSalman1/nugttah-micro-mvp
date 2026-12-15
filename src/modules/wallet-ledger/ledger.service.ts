@@ -4,8 +4,10 @@ import type { SupportedCurrency } from "../../platform/money/minor-units.js";
 import type { LedgerEntryDocument, LedgerEntryType } from "./ledger-entry.model.js";
 import {
   ledgerRepository as defaultLedgerRepository,
+  type AggregateLoyaltyLedgerForWiserQuery,
   type InsertLedgerEntryInput,
   type LedgerRepository,
+  type WiserLoyaltyLedgerAggregationRecord,
 } from "./ledger.repository.js";
 
 export interface RecordPairedLedgerInput {
@@ -26,6 +28,9 @@ export interface PairedLedgerResult {
   merchantEntry: LedgerEntryDocument;
 }
 
+export type AggregateLoyaltyLedgerForWiserInput = AggregateLoyaltyLedgerForWiserQuery;
+export type WiserLoyaltyLedgerAggregationResult = WiserLoyaltyLedgerAggregationRecord;
+
 export interface LedgerService {
   recordCashbackCredit(
     input: Omit<RecordPairedLedgerInput, "type" | "customerAmountMinor"> & {
@@ -43,6 +48,10 @@ export interface LedgerService {
     input: Omit<RecordPairedLedgerInput, "type">,
     session?: ClientSession,
   ): Promise<PairedLedgerResult>;
+  aggregateLoyaltyLedgerForWiser(
+    input: AggregateLoyaltyLedgerForWiserInput,
+    session?: ClientSession,
+  ): Promise<WiserLoyaltyLedgerAggregationResult>;
 }
 
 export function createLedgerService(
@@ -167,6 +176,20 @@ export function createLedgerService(
           customerAmountMinor: input.customerAmountMinor,
           customerBalanceAfterMinor: input.customerBalanceAfterMinor,
           currency: input.currency,
+        },
+        session,
+      );
+    },
+
+    async aggregateLoyaltyLedgerForWiser(
+      input: AggregateLoyaltyLedgerForWiserInput,
+      session?: ClientSession,
+    ): Promise<WiserLoyaltyLedgerAggregationResult> {
+      return repo.aggregateLoyaltyForWiser(
+        {
+          merchantId: input.merchantId,
+          startUtc: input.startUtc,
+          endUtc: input.endUtc,
         },
         session,
       );

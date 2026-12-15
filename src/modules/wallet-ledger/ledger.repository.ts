@@ -1,4 +1,4 @@
-import { type ClientSession, Types } from "mongoose";
+import { type ClientSession, type PipelineStage, Types } from "mongoose";
 import type { SupportedCurrency } from "../../platform/money/minor-units.js";
 import {
   LedgerEntryModel,
@@ -24,6 +24,63 @@ export interface InsertLedgerEntryInput {
   currency: SupportedCurrency;
 }
 
+export interface AggregateLoyaltyLedgerForWiserQuery {
+  merchantId: Types.ObjectId | string;
+  startUtc: Date;
+  endUtc: Date;
+}
+
+export interface WiserLoyaltyLedgerAggregationRecord {
+  cashbackEarnMinor: number;
+  cashbackIssuedMinor: number;
+  cashbackRedeemedMinor: number;
+  reconciliationAdjustmentMinor: number;
+}
+
+interface LoyaltyLedgerAggregateRow {
+  _id: null;
+  cashbackEarnMinor: number;
+  walletRedeemRawMinor: number;
+  reconciliationAdjustmentMinor: number;
+}
+
+export function buildLoyaltyLedgerWiserPipeline(
+  query: AggregateLoyaltyLedgerForWiserQuery,
+): PipelineStage[] {
+  return [
+    {
+      $match: {
+        merchantId: toObjectId(query.merchantId),
+        accountType: "customer_wallet",
+        createdAt: {
+          $gte: query.startUtc,
+          $lt: query.endUtc,
+        },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        cashbackEarnMinor: {
+          $sum: {
+            $cond: [{ $eq: ["$type", "cashback_earn"] }, "$amountMinor", 0],
+          },
+        },
+        walletRedeemRawMinor: {
+          $sum: {
+            $cond: [{ $eq: ["$type", "wallet_redeem"] }, { $abs: "$amountMinor" }, 0],
+          },
+        },
+        reconciliationAdjustmentMinor: {
+          $sum: {
+            $cond: [{ $eq: ["$type", "reconciliation_adjustment"] }, "$amountMinor", 0],
+          },
+        },
+      },
+    },
+  ];
+}
+
 export interface LedgerRepository {
   insertPairedEntries(
     customerLeg: InsertLedgerEntryInput,
@@ -44,6 +101,10 @@ export interface LedgerRepository {
     referenceId: string,
     type: LedgerEntryType,
   ): Promise<LedgerEntryDocument[]>;
+  aggregateLoyaltyForWiser(
+    query: AggregateLoyaltyLedgerForWiserQuery,
+    session?: ClientSession,
+  ): Promise<WiserLoyaltyLedgerAggregationRecord>;
 }
 
 /**
@@ -136,5 +197,33 @@ export const ledgerRepository: LedgerRepository = {
       referenceId,
       type,
     }).exec();
+  },
+
+  async aggregateLoyaltyForWiser(
+    query: AggregateLoyaltyLedgerForWiserQuery,
+    session?: ClientSession,
+  ): Promise<WiserLoyaltyLedgerAggregationRecord> {
+    const pipeline = buildLoyaltyLedgerWiserPipeline(query);
+    const aggregateQuery = LedgerEntryModel.aggregate<LoyaltyLedgerAggregateRow>(pipeline);
+    if (session) {
+      aggregateQuery.session(session);
+    }
+
+    const [row] = await aggregateQuery.exec();
+    if (!row) {
+      return {
+        cashbackEarnMinor: 0,
+        cashbackIssuedMinor: 0,
+        cashbackRedeemedMinor: 0,
+        reconciliationAdjustmentMinor: 0,
+      };
+    }
+
+    return {
+      cashbackEarnMinor: row.cashbackEarnMinor,
+      cashbackIssuedMinor: row.cashbackEarnMinor + row.reconciliationAdjustmentMinor,
+      cashbackRedeemedMinor: Math.max(0, row.walletRedeemRawMinor),
+      reconciliationAdjustmentMinor: row.reconciliationAdjustmentMinor,
+    };
   },
 };

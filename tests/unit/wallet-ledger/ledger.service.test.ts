@@ -37,6 +37,14 @@ function createMockLedgerRepo(initialLiabilityBalance = 0) {
     getLatestMerchantLiabilityBalance: vi.fn(() => Promise.resolve(liabilityBalance)),
     findByCustomerPhone: vi.fn(() => Promise.resolve([])),
     findByReference: vi.fn(() => Promise.resolve([])),
+    aggregateLoyaltyForWiser: vi.fn(() =>
+      Promise.resolve({
+        cashbackEarnMinor: 0,
+        cashbackIssuedMinor: 0,
+        cashbackRedeemedMinor: 0,
+        reconciliationAdjustmentMinor: 0,
+      }),
+    ),
   };
 
   return { repo, insertedPairs };
