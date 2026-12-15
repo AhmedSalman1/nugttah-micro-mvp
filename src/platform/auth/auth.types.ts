@@ -13,6 +13,7 @@ export type PartnerRole = "merchant_partner" | "ops_operator";
 export interface AuthenticatedPartner {
   role: PartnerRole;
   merchantId?: string;
+  currency?: SupportedCurrency;
 }
 
 declare global {

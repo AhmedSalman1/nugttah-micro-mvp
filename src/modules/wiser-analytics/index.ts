@@ -24,9 +24,26 @@ import {
   type WiserRollupService,
   type WiserRollupServiceDeps,
 } from "./wiser-rollup.service.js";
+import { createWiserRouter, type CreateWiserRouterOptions } from "./wiser.routes.js";
+import {
+  createWiserService,
+  wiserService,
+  type WiserBusinessHealthSummaryDto,
+  type WiserDataSourcesDto,
+  type WiserLoyaltyRoiDto,
+  type WiserMenuEngineeringDto,
+  type WiserMenuEngineeringInput,
+  type WiserMenuItemRankingDto,
+  type WiserReportBaseInput,
+  type WiserReportPeriodDto,
+  type WiserService,
+  type WiserServiceDeps,
+} from "./wiser.service.js";
 
 export {
   createWiserRollupService,
+  createWiserRouter,
+  createWiserService,
   formatUtcDate,
   getPreviousUtcDate,
   getUtcDayBounds,
@@ -34,6 +51,8 @@ export {
   parseUtcDate,
   WiserRollupScheduler,
   wiserRollupService,
+  wiserService,
+  type CreateWiserRouterOptions,
   type DailyAnalyticsDocument,
   type DailyAnalyticsRepository,
   type DailyItemStat,
@@ -44,7 +63,17 @@ export {
   type RollupMerchantDayResult,
   type RunDailyRollupForAllMerchantsResult,
   type UtcDayBounds,
+  type WiserBusinessHealthSummaryDto,
+  type WiserDataSourcesDto,
+  type WiserLoyaltyRoiDto,
+  type WiserMenuEngineeringDto,
+  type WiserMenuEngineeringInput,
+  type WiserMenuItemRankingDto,
+  type WiserReportBaseInput,
+  type WiserReportPeriodDto,
   type WiserRollupSchedulerOptions,
   type WiserRollupService,
   type WiserRollupServiceDeps,
+  type WiserService,
+  type WiserServiceDeps,
 };
