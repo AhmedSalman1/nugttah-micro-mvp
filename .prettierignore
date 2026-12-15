@@ -3,4 +3,5 @@ node_modules/
 coverage/
 docs/
 .agents/
+postman/
 package-lock.json

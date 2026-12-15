@@ -1,0 +1,34 @@
+$kind: http-request
+id: 30055418-96668f46-20b6-4a4a-8889-2833c3b57c6f
+method: POST
+url: '{{baseUrl}}/api/v1/pos/reward-check'
+description: 'Validates whether a reward voucher code is active, unexpired, and belongs to the authenticated POS merchant. Returns an anti-enumeration 404 for unknown, expired, already-redeemed, or cross-merchant codes.'
+body:
+  type: json
+  content: |
+    {
+      "code": "{{voucherCode}}"
+    }
+headers:
+  - key: x-pos-token
+    value: '{{posToken}}'
+  - key: Content-Type
+    value: application/json
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Reward voucher check returned bilingual envelope", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.code).to.eql(pm.environment.get("voucherCode"));
+        pm.expect(body.data.value).to.be.a("number").and.above(0);
+        pm.expect(body.data.currency).to.be.a("string").and.not.empty;
+        pm.expect(body.data.expiresAt).to.be.a("string").and.not.empty;
+      });
+    language: text/javascript

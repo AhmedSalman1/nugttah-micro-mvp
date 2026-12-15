@@ -1,0 +1,42 @@
+$kind: http-request
+method: GET
+url: '{{baseUrl}}/api/v1/partner/wiser/menu-engineering?startDate={{wiserStartDate}}&endDate={{wiserEndDate}}&limit={{wiserLimit}}'
+description: 'Retrieves the Wiser Analytics Menu Engineering Report (topByRevenue, bottomByRevenue, topByUnitsSold, bottomByUnitsSold, totalDistinctItems) for the authenticated merchant partner over a UTC date range (max 366 inclusive days). Supports optional limit (1-50, default 10) and optional branchId (24-char hex ObjectId).'
+queryParams:
+  - key: startDate
+    value: '{{wiserStartDate}}'
+  - key: endDate
+    value: '{{wiserEndDate}}'
+  - key: limit
+    value: '{{wiserLimit}}'
+  - key: branchId
+    value: '{{wiserBranchId}}'
+    disabled: true
+headers:
+  - key: Authorization
+    value: 'Bearer {{partnerApiKey}}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Menu engineering report returned with bilingual envelope", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.period.startDate).to.eql(pm.environment.get("wiserStartDate"));
+        pm.expect(body.data.period.endDate).to.eql(pm.environment.get("wiserEndDate"));
+        pm.expect(body.data.currency).to.be.a("string").and.not.empty;
+        pm.expect(body.data.limit).to.be.a("number");
+        pm.expect(body.data.totalDistinctItems).to.be.a("number");
+        pm.expect(body.data.topByRevenue).to.be.an("array");
+        pm.expect(body.data.bottomByRevenue).to.be.an("array");
+        pm.expect(body.data.topByUnitsSold).to.be.an("array");
+        pm.expect(body.data.bottomByUnitsSold).to.be.an("array");
+        pm.expect(body.data.dataSources.historicalDaysCount).to.be.a("number");
+        pm.expect(body.data.dataSources.includesLiveTodayUtc).to.be.a("boolean");
+      });
+    language: text/javascript

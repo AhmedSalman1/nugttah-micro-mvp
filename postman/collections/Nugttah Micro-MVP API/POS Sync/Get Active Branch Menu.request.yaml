@@ -1,0 +1,26 @@
+$kind: http-request
+id: 30055418-c2b9d43e-ab4e-4553-8da3-ef19daa79375
+name: Get Active Branch Menu
+method: GET
+url: '{{baseUrl}}/api/v1/pos/branches/{{externalBranchId}}/menu'
+description: Retrieves all active (non-deleted) menu items for the specified branch belonging to the authenticated POS merchant, with prices converted back from minor units to merchant currency decimals.
+headers:
+  - key: x-pos-token
+    value: '{{posToken}}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Active branch menu returned with bilingual envelope", function () {
+        const body = pm.response.json();
+        pm.expect(body.statusCode).to.eql(200);
+        pm.expect(body.message.en).to.be.a("string").and.not.empty;
+        pm.expect(body.message.ar).to.be.a("string").and.not.empty;
+        pm.expect(body.data.externalBranchId).to.eql(pm.environment.get("externalBranchId"));
+        pm.expect(body.data.items).to.be.an("array");
+        pm.expect(body.data.itemCount).to.eql(body.data.items.length);
+      });
+    language: text/javascript
