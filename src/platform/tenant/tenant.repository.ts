@@ -54,6 +54,20 @@ export const tenantRepository = {
       .exec();
   },
 
+  async findActiveBranchById(
+    merchantId: Types.ObjectId | string,
+    branchId: Types.ObjectId | string,
+    session?: ClientSession,
+  ): Promise<BranchDocument | null> {
+    return BranchModel.findOne({
+      _id: branchId,
+      merchantId,
+      isActive: true,
+    })
+      .session(session ?? null)
+      .exec();
+  },
+
   async findActiveMerchantIds(session?: ClientSession): Promise<Types.ObjectId[]> {
     const docs = await MerchantModel.find({ isActive: true })
       .select({ _id: 1 })

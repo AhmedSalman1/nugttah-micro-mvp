@@ -61,6 +61,7 @@ export async function partnerAuthMiddleware(
   req.partner = {
     role: "merchant_partner",
     merchantId,
+    currency: merchant.currency,
   };
 
   updateCorrelationContext({ merchantId });

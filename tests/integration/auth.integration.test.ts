@@ -222,6 +222,7 @@ describe("T002 Integration: POS & Partner Auth Middlewares + Tenant Indexes", ()
     expect(analyticsBody.data.partner).toEqual({
       role: "merchant_partner",
       merchantId: merchant._id.toString(),
+      currency: "KWD",
     });
 
     // merchant_partner forbidden on ops_operator approval route (403)

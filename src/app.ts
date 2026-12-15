@@ -7,6 +7,10 @@ import {
   type CreateWalletLedgerRouterOptions,
 } from "./modules/wallet-ledger/index.js";
 import {
+  createWiserRouter,
+  type CreateWiserRouterOptions,
+} from "./modules/wiser-analytics/index.js";
+import {
   checkMongoReadiness,
   type MongoReadinessResult,
 } from "./platform/database/mongo.client.js";
@@ -22,6 +26,7 @@ export interface CreateAppOptions {
   posSyncRouterOptions?: CreatePosSyncRouterOptions;
   walletLedgerRouterOptions?: CreateWalletLedgerRouterOptions;
   ordersRouterOptions?: CreateOrdersRouterOptions;
+  wiserRouterOptions?: CreateWiserRouterOptions;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -77,6 +82,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use("/api/v1/pos", createPosSyncRouter(options.posSyncRouterOptions));
   app.use("/api/v1/pos", createWalletLedgerRouter(options.walletLedgerRouterOptions));
   app.use("/api/v1/pos", createOrdersRouter(options.ordersRouterOptions));
+  app.use("/api/v1/partner/wiser", createWiserRouter(options.wiserRouterOptions));
 
   app.use((_req: Request, _res: Response) => {
     throw AppError.notFound({

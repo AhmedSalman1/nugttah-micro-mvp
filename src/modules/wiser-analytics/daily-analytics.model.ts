@@ -1,6 +1,21 @@
 import mongoose, { Schema, type Document, type Model, type Types } from "mongoose";
 
 export const UTC_DATE_STRING_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+export const MS_PER_UTC_DAY = 86_400_000;
+
+export function isValidUtcCalendarDate(dateUtc: string): boolean {
+  if (!UTC_DATE_STRING_REGEX.test(dateUtc)) {
+    return false;
+  }
+  const parsed = new Date(`${dateUtc}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return false;
+  }
+  const year = parsed.getUTCFullYear();
+  const month = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}` === dateUtc;
+}
 
 export interface DailyItemStat {
   externalItemId: string;

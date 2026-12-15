@@ -13,13 +13,11 @@ import {
   type AggregateLoyaltyLedgerForWiserInput,
   type WiserLoyaltyLedgerAggregationResult,
 } from "../wallet-ledger/index.js";
-import { UTC_DATE_STRING_REGEX } from "./daily-analytics.model.js";
+import { MS_PER_UTC_DAY, UTC_DATE_STRING_REGEX } from "./daily-analytics.model.js";
 import {
   dailyAnalyticsRepository as defaultDailyAnalyticsRepository,
   type DailyAnalyticsRepository,
 } from "./daily-analytics.repository.js";
-
-const MS_PER_UTC_DAY = 86_400_000;
 
 export interface UtcDayBounds {
   startUtc: Date;
