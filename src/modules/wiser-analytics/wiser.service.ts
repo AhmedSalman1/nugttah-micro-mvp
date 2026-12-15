@@ -10,7 +10,11 @@ import {
   type AggregateLoyaltyLedgerForWiserInput,
   type WiserLoyaltyLedgerAggregationResult,
 } from "../wallet-ledger/index.js";
-import { MS_PER_UTC_DAY, type DailyAnalyticsDocument, type DailyItemStat } from "./daily-analytics.model.js";
+import {
+  MS_PER_UTC_DAY,
+  type DailyAnalyticsDocument,
+  type DailyItemStat,
+} from "./daily-analytics.model.js";
 import {
   dailyAnalyticsRepository as defaultDailyAnalyticsRepository,
   type DailyAnalyticsRepository,
@@ -177,8 +181,7 @@ function computeAverageOrderValueMinor(grossSalesMinor: number, orderCount: numb
   if (orderCount <= 0 || grossSalesMinor <= 0) {
     return 0;
   }
-  const rounded =
-    (BigInt(grossSalesMinor) * 2n + BigInt(orderCount)) / (BigInt(orderCount) * 2n);
+  const rounded = (BigInt(grossSalesMinor) * 2n + BigInt(orderCount)) / (BigInt(orderCount) * 2n);
   return Number(rounded);
 }
 

@@ -7,12 +7,9 @@ export const WISER_MAX_RANGE_DAYS = 366;
 export const WISER_DEFAULT_MENU_LIMIT = 10;
 export const WISER_MAX_MENU_LIMIT = 50;
 
-const utcDateQueryField = z
-  .string()
-  .trim()
-  .refine(isValidUtcCalendarDate, {
-    message: "Date must be a valid UTC calendar date formatted as YYYY-MM-DD",
-  });
+const utcDateQueryField = z.string().trim().refine(isValidUtcCalendarDate, {
+  message: "Date must be a valid UTC calendar date formatted as YYYY-MM-DD",
+});
 
 const optionalBranchIdField = z
   .string()
@@ -20,10 +17,7 @@ const optionalBranchIdField = z
   .regex(OBJECT_ID_HEX_REGEX, "branchId must be a valid 24-character hex ObjectId")
   .optional();
 
-function refineDateRange(
-  data: { startDate: string; endDate: string },
-  ctx: z.RefinementCtx,
-): void {
+function refineDateRange(data: { startDate: string; endDate: string }, ctx: z.RefinementCtx): void {
   const startMs = new Date(`${data.startDate}T00:00:00.000Z`).getTime();
   const endMs = new Date(`${data.endDate}T00:00:00.000Z`).getTime();
 
